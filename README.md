@@ -93,3 +93,7 @@ MoeAICursor.exe --restore-cursor
 ## 📜 开源致谢与非官方同人声明
 
 详见 [CREDITS.md](CREDITS.md)。所有 AI 娘角色形象均为社区非商业同人二创（遵循 `CC BY-NC-SA 4.0` / `CC BY-NC 4.0`），与各 AI 官方品牌无任何关联。
+
+## 社区友链
+
+[LINUX DO](https://linux.do/)
