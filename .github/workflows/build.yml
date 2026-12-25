@@ -46,6 +46,7 @@ jobs:
           Copy-Item -Recurse Pets "build\Moe AI Cursor\"
           Copy-Item -Recurse Sounds "build\Moe AI Cursor\"
           Copy-Item CREDITS.md "build\Moe AI Cursor\"
+          Copy-Item -Recurse ThirdPartyNotices "build\Moe AI Cursor\"
           & "build\Moe AI Cursor\MoeAICursor.exe" --logictest
           Compress-Archive -Path "build\Moe AI Cursor" -DestinationPath "build\Moe-AI-Cursor-Windows-x64.zip" -Force
       - uses: actions/upload-artifact@v4

@@ -172,15 +172,15 @@ hr { border: none; border-top: 1px solid #EEF0F5; margin: 10px 0; }
 
     <div id="tab2" class="card" style="display:none">
       <div class="sec">关于 Moe AI Cursor (Windows 原生版)</div>
-      <div class="hint">基于开源项目 <b>brocketdesign/cat-cursor</b> 深度改造的纯二次元 AI 娘指针伴侣，使用纯 Win32 分层窗口 + GDI 渲染，零运行库依赖。</div>
+      <div class="hint">基于 <b>brocketdesign/cat-cursor</b> 改造，使用 Win32 分层窗口和 GDI 渲染。上游代码的许可范围仍待确认。</div>
       <hr>
       <div class="sec">独立隔离 · 互不干扰</div>
       <div class="hint">• 独立配置目录：%APPDATA%\Moe AI Cursor<br>• 独立全局热键：Ctrl + Alt + Shift + M<br>• 仅替换标准箭头 OCR_NORMAL，绝不污染系统注册表主题。</div>
       <hr>
-      <div class="sec">角色设定与开源图集致谢</div>
+      <div class="sec">角色设定与图集致谢</div>
       <div class="hint">• 指针物理灵感上游：brocketdesign/cat-cursor<br>• AI 娘原设致谢：上善无形（溟月）、ZipZipPipe（蓝鲸女仆、白发龙娘等）及 GenderSwapAI 图鉴<br>• 内置 8 款 Q 版图集与语录：fywdy/chatgpt-chibi-pets (CC BY-NC 4.0)<br>• 举「区/凶」牌图集：Chih-Kai-Wang/deepseek-girl-codex-pet (MIT)<br>• 支持一键导入 Codex Pet v2/v1 与 Petdex 开源角色包。</div>
       <hr>
-      <div class="hint">非官方同人二创声明：所有 AI 娘形象仅供个人非商业使用，与各 AI 官方品牌无任何关联。</div>
+      <div class="hint">角色均为非官方同人作品，与各品牌无关联。素材许可和署名见程序目录下的 CREDITS.md 和 ThirdPartyNotices。</div>
     </div>
   </div>
 </div>

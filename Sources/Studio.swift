@@ -461,7 +461,7 @@ struct CreditsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("关于 Moe AI Cursor").font(.system(size: 13, weight: .bold))
-            Text("本项目是基于开源项目 brocketdesign/cat-cursor 深度改造的纯二次元 AI 娘指针伴侣版本。")
+            Text("本项目基于 brocketdesign/cat-cursor 改造。上游代码的许可范围仍待确认。")
                 .font(.system(size: 12)).foregroundStyle(.secondary)
 
             Divider()
@@ -470,13 +470,13 @@ struct CreditsView: View {
                 .font(.system(size: 11.5)).lineSpacing(3).foregroundStyle(.secondary)
 
             Divider()
-            Text("角色设定与开源图集致谢").font(.system(size: 12, weight: .bold))
+            Text("角色设定与图集致谢").font(.system(size: 12, weight: .bold))
             Text("• 指针跟随引擎上游：brocketdesign/cat-cursor\n• AI 娘社区原设致谢：上善无形（DeepSeek 鲸鱼娘原型「溟月」）、ZipZipPipe（蓝鲸女仆、白发龙娘等 AI 娘拟人设定）及 GenderSwapAI 社区图鉴\n• 内置 8 款 Q 版 AI 娘图集与语录：fywdy/chatgpt-chibi-pets（CC BY-NC 4.0）\n• DeepSeek 举「区/凶」牌图集：Chih-Kai-Wang/deepseek-girl-codex-pet（MIT）\n• 兼容格式：全面支持导入 Codex Pet v2/v1 与 Petdex 开源社区角色包。")
                 .font(.system(size: 11.5)).lineSpacing(3).foregroundStyle(.secondary)
 
             Divider()
             Text("非官方同人声明").font(.system(size: 12, weight: .bold))
-            Text("本软件收录的 AI 娘形象均为非商业社区同人二创（遵循 CC BY-NC-SA 4.0 / CC BY-NC 4.0 非商业署名共享），与 DeepSeek、OpenAI、Anthropic、Google、xAI、Moonshot、阿里巴巴、智谱 AI 等官方品牌无任何关联。")
+            Text("角色均为非官方同人作品，与各品牌无关联。素材许可和署名见应用包 Contents/Resources 中的 CREDITS.md 和 ThirdPartyNotices。")
                 .font(.system(size: 11)).lineSpacing(2.5).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

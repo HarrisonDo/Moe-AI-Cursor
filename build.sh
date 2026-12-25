@@ -17,6 +17,8 @@ lipo -create build/MoeAICursor-arm64 build/MoeAICursor-x86_64 -output "$APP/Cont
 
 cp -R Sounds "$APP/Contents/Resources/"
 cp -R Pets "$APP/Contents/Resources/"
+cp CREDITS.md "$APP/Contents/Resources/"
+cp -R ThirdPartyNotices "$APP/Contents/Resources/"
 
 for s in 16 32 128 256 512; do
   "$APP/Contents/MacOS/MoeAICursor" --icon $s build/Moe.iconset/icon_${s}x${s}.png &

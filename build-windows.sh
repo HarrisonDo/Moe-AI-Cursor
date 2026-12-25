@@ -28,6 +28,7 @@ package_win() {
   cp -R Pets "$stage/"
   cp -R Sounds "$stage/"
   cp CREDITS.md "$stage/"
+  cp -R ThirdPartyNotices "$stage/"
   cat > "$stage/使用说明-Windows.txt" <<'TXT'
 Moe AI Cursor · 二次元 AI 娘鼠标指针伴侣 (Windows 10 / 11 免安装绿色版)
 ====================================================================

@@ -90,9 +90,11 @@ MoeAICursor.exe --restore-cursor
 
 ---
 
-## 📜 开源致谢与非官方同人声明
+## 📜 许可与署名
 
-详见 [CREDITS.md](CREDITS.md)。所有 AI 娘角色形象均为社区非商业同人二创（遵循 `CC BY-NC-SA 4.0` / `CC BY-NC 4.0`），与各 AI 官方品牌无任何关联。
+本项目基于 [Cat Cursor](https://github.com/brocketdesign/cat-cursor) 改造。上游在本项目采用的版本中未提供代码许可证，本仓库目前也未对整套应用授予统一的开源许可。
+
+9 套角色均为非官方同人作品。fywdy 的 8 套图集采用 CC BY-NC 4.0，仅限非商业使用。DeepSeek 举牌娘图集采用 MIT 许可证。具体来源、使用条件和随包声明见 [CREDITS.md](CREDITS.md)。
 
 ## 社区友链
 
