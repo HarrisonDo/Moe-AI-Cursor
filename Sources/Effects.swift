@@ -1,111 +1,296 @@
 import AppKit
 
-/// Hand-drawn extras around the character: speech bubble, Zzz, hearts, stars, tap marks.
+/// Anime visual effects around the chibi character: CJK speech bubbles, 4-point sparkles, hearts, dizzy stars, Zzz & sleep bubble, and 16-direction gaze compass.
 enum Effects {
     static func active(_ a: Animator) -> Bool {
         switch a.act {
-        case .leftPaw, .rightPaw, .bothPaws, .sleep, .meow, .purr, .fall: return true
-        default: return false
+        case .leftPaw, .rightPaw, .bothPaws, .sleep, .meow, .purr, .fall, .loading:
+            return true
+        default:
+            return false
         }
     }
 
-    static func draw(_ c: CGContext, _ a: Animator, _ f: RigFrame, _ s: Style, bones: Bool = false) {
-        let t = CGFloat(a.t), head = CGPoint(x: CGFloat(f.head.x), y: CGFloat(f.head.y)), top = CGFloat(f.earTop.y)
-        let accent = NSColor(hex: s.accent), white = NSColor(hex: "FAFAF7")
-        c.setLineCap(.round); c.setLineJoin(.round)
+    static func draw(_ c: CGContext, _ a: Animator, _ p: SpritePlacement, _ s: Style, showGuide: Bool = false) {
+        let t = CGFloat(a.t), T = CGFloat(a.time)
+        let head = CGPoint(x: CGFloat(p.headCenter.x), y: CGFloat(p.headCenter.y))
+        let top = CGFloat(p.headTop)
+        let accent = NSColor(hex: s.accent)
+        let accent2 = NSColor(hex: s.accent2)
+        let white = NSColor(hex: "FFFFFF")
+        c.setLineCap(.round)
+        c.setLineJoin(.round)
+
         switch a.act {
         case .leftPaw, .rightPaw, .bothPaws:
-            let k = (t - 0.09) / 0.3
+            let dur: CGFloat = a.act == .bothPaws ? 0.44 : 0.36
+            let k = (t - 0.04) / dur
             guard k > 0, k < 1 else { break }
-            let p = CGPoint(x: CGFloat(f.paw.x), y: CGFloat(f.paw.y)), dir = CGFloat(a.heading)
-            let base = atan2(sin(dir) * 0.42, cos(dir))
-            for i in -2...2 {
-                let g = base + CGFloat(i) * 0.5, r0 = 9 + 7 * k, r1 = r0 + 7 * (1 - k * 0.6)
-                let u = CGPoint(x: cos(g), y: sin(g) * 0.75)
-                line(c, [CGPoint(x: p.x + u.x * r0, y: p.y + u.y * r0), CGPoint(x: p.x + u.x * r1, y: p.y + u.y * r1)], NSColor(white: 0.1, alpha: 1 - k), 1.7, halo: white.withAlphaComponent(0.8 * (1 - k)))
-            }
-        case .sleep where t > 1.2:
-            for i in 0..<3 {
-                let k = ((t - 1.2) / 2.7 + CGFloat(i) / 3).truncatingRemainder(dividingBy: 1)
-                guard t - 1.2 > CGFloat(i) * 0.9 * 0 else { continue }
-                text(c, "Z", at: CGPoint(x: head.x + 12 + 17 * k + sin(k * 7) * 2, y: top + 2 + 36 * k), size: 9 + 9 * k, color: NSColor(white: 0.15, alpha: min(1, k * 6) * (1 - k)), halo: white, tilt: 0.15)
-            }
-        case .meow:
-            let pop = min(1, t / 0.13), out = max(0, (t - 0.88) / 0.22), k = (pop < 1 ? pop * 1.12 : 1) * (1 - out * 0.35)
-            let size = (0.62 + 0.5 * CGFloat(a.loudness)) * k, alpha = 1 - out
-            guard size > 0.05 else { break }
-            c.saveGState(); c.setAlpha(alpha)
-            let left: CGFloat = cos(CGFloat(a.heading)) > 0.2 ? 1 : -1
-            let font = bubbleFont(23), w = max(60, (s.word as NSString).size(withAttributes: [.font: font]).width + 28)
-            let half = w / 2 * size
-            let cx = min(max(head.x + left * 26, half + 4), CGFloat(canvasW) - half - 4), cy = min(top + 24, CGFloat(canvasH) - 21)
-            c.translateBy(x: cx, y: cy); c.scaleBy(x: size, y: size)
-            for (x, y, r) in [(-left * 14, -24.0, 4.2), (-left * 18, -32.0, 2.6)] as [(CGFloat, CGFloat, CGFloat)] { oval(c, CGRect(x: x - r, y: y - r * 0.85, width: 2 * r, height: 1.7 * r), 2) }
-            let wob = sin(t * 18) * 0.02
-            c.rotate(by: wob + 0.02)
-            oval(c, CGRect(x: -w / 2, y: -17, width: w, height: 34), 3)
-            text(c, s.word, at: .zero, size: 23, color: NSColor(white: 0.04, alpha: 1), halo: nil, tilt: 0.03)
+            let tap = CGPoint(x: CGFloat(p.tapPoint.x), y: CGFloat(p.tapPoint.y))
+            let fade = (1 - k) * (1 - k * 0.3)
+            // Expanding ripple ring
+            let ringR = 6 + 16 * k
+            c.saveGState()
+            c.setStrokeColor(white.withAlphaComponent(0.75 * fade).cgColor)
+            c.setLineWidth(3.2)
+            c.strokeEllipse(in: CGRect(x: tap.x - ringR, y: tap.y - ringR * 0.65, width: ringR * 2, height: ringR * 1.3))
+            c.setStrokeColor(accent.withAlphaComponent(0.95 * fade).cgColor)
+            c.setLineWidth(1.6)
+            c.strokeEllipse(in: CGRect(x: tap.x - ringR, y: tap.y - ringR * 0.65, width: ringR * 2, height: ringR * 1.3))
             c.restoreGState()
+
+            // Four-point anime sparkles bursting outward
+            let count = a.act == .leftPaw ? 3 : 5
+            for i in 0..<count {
+                let ang = CGFloat(i) / CGFloat(count) * 2 * .pi + 0.4
+                let dist = 7 + 15 * k
+                let q = CGPoint(x: tap.x + cos(ang) * dist, y: tap.y + sin(ang) * dist * 0.78 + 3 * k)
+                let col = i % 2 == 0 ? accent : accent2
+                sparkle4(c, q, (4.8 - 2.2 * k), col.withAlphaComponent(fade), white.withAlphaComponent(fade))
+            }
+
+        case .sleep:
+            // Cute anime breathing sleep bubble
+            if t > 0.6 {
+                let b = CGFloat(0.5 + 0.5 * sin(a.time * 1.7))
+                let r = 4.5 + 3.2 * b
+                let side: CGFloat = cos(a.heading) <= 0 ? -1 : 1
+                let bx = head.x + side * 14, by = head.y - 2 + b * 2
+                c.saveGState()
+                c.setFillColor(accent2.withAlphaComponent(0.38).cgColor)
+                c.fillEllipse(in: CGRect(x: bx - r, y: by - r, width: r * 2, height: r * 2))
+                c.setStrokeColor(white.withAlphaComponent(0.88).cgColor)
+                c.setLineWidth(1.4)
+                c.strokeEllipse(in: CGRect(x: bx - r, y: by - r, width: r * 2, height: r * 2))
+                c.setFillColor(white.withAlphaComponent(0.9).cgColor)
+                c.fillEllipse(in: CGRect(x: bx - r * 0.45, y: by + r * 0.2, width: r * 0.42, height: r * 0.42))
+                c.restoreGState()
+            }
+            if t > 1.0 {
+                for i in 0..<3 {
+                    let k = ((t - 1.0) / 2.6 + CGFloat(i) / 3).truncatingRemainder(dividingBy: 1)
+                    let alpha = min(1, k * 5) * (1 - k)
+                    let pos = CGPoint(x: head.x + 12 + 16 * k + sin(k * 7) * 2.5, y: min(CGFloat(canvasH) - 14, top - 2 + 30 * k))
+                    text(c, "Z", at: pos, size: 9 + 7 * k, color: accent.withAlphaComponent(alpha), halo: white.withAlphaComponent(alpha * 0.95), tilt: 0.14)
+                }
+            }
+
+        case .meow:
+            let dur = CGFloat(Act.meow.duration ?? 1.5)
+            let pop = min(1, t / 0.14)
+            let out = max(0, (t - (dur - 0.26)) / 0.26)
+            let scale = (pop < 1 ? (0.5 + 0.6 * pop) : 1.0) * (1 - out * 0.25)
+            let alpha = min(1, pop * 1.4) * (1 - out)
+            guard alpha > 0.03 else { break }
+            drawSpeechBubble(c, phrase: s.activePhrase(seed: a.talkSeed), head: head, top: top, heading: a.heading, accent: accent, scale: scale, alpha: alpha)
+
         case .purr:
             for i in 0..<4 {
-                let k = t / 1.5 - CGFloat(i) * 0.16
+                let k = (t / 1.45 - CGFloat(i) * 0.16)
                 guard k > 0, k < 1 else { continue }
                 let side: CGFloat = i % 2 == 0 ? 1 : -1
-                heart(c, CGPoint(x: head.x + side * (17 + CGFloat(i) * 4) + sin(k * 8) * 2, y: top - 8 + 34 * k), 5.5 + CGFloat(i % 3) * 1.6, accent.withAlphaComponent(1 - k * k), white.withAlphaComponent(1 - k * k))
+                let fade = 1 - k * k
+                let pos = CGPoint(x: head.x + side * (16 + CGFloat(i) * 4.5) + sin(k * 8) * 2.2, y: min(CGFloat(canvasH) - 12, top - 10 + 30 * k))
+                if i == 2 {
+                    sparkle4(c, pos, 4.8, accent2.withAlphaComponent(fade), white.withAlphaComponent(fade))
+                } else {
+                    heart(c, pos, 5.2 + CGFloat(i % 2) * 1.5, accent.withAlphaComponent(fade), white.withAlphaComponent(fade))
+                }
             }
-            let v = sin(t * 45) * 1
-            for side in [CGFloat(-1), 1] { for (i, r) in [CGFloat(46), 51].enumerated() {
-                let q = CGMutablePath(), x = 120 + side * (r + v)
-                q.move(to: CGPoint(x: x, y: 82)); q.addQuadCurve(to: CGPoint(x: x, y: 104), control: CGPoint(x: x + side * 5, y: 93))
-                c.addPath(q); c.setStrokeColor(NSColor(white: 0.45, alpha: i == 0 ? 0.75 : 0.35).cgColor); c.setLineWidth(1.6); c.strokePath()
-            } }
-        case .fall where t > 0.8:
-            let fade = min(1, (t - 0.8) * 5) * min(1, max(0, (2.6 - t) * 4))
-            for i in 0..<5 {
-                let g = CGFloat(i) / 5 * 2 * .pi + t * 4
-                star(c, CGPoint(x: head.x + cos(g) * 23, y: head.y + 27 + sin(g) * 7), 4.2 + sin(g) * -1, accent.withAlphaComponent(fade), white.withAlphaComponent(fade))
+            if t > 0.12, t < 1.75 {
+                let alpha = min(1, (t - 0.12) / 0.15) * min(1, (1.75 - t) / 0.25)
+                drawSpeechBubble(c, phrase: s.activePhrase(seed: a.talkSeed), head: head, top: top, heading: a.heading, accent: accent, scale: 0.92, alpha: alpha)
             }
-        default: break
+
+        case .fall:
+            let fade = min(1, t * 4) * min(1, max(0, (2.4 - t) * 3.5))
+            guard fade > 0.03 else { break }
+            for i in 0..<4 {
+                let g = CGFloat(i) / 4 * 2 * .pi + T * 4.6
+                let pos = CGPoint(x: head.x + cos(g) * 22, y: min(CGFloat(canvasH) - 12, top - 4 + sin(g) * 6.5))
+                if i % 2 == 0 {
+                    star5(c, pos, 4.4, NSColor(hex: "F59E0B").withAlphaComponent(fade), white.withAlphaComponent(fade))
+                } else {
+                    sparkle4(c, pos, 4.0, accent.withAlphaComponent(fade), white.withAlphaComponent(fade))
+                }
+            }
+            // Anime sweat drop
+            sweatDrop(c, CGPoint(x: head.x + 22, y: head.y + 8 - min(6, t * 4)), 4.6, NSColor(hex: "38BDF8").withAlphaComponent(fade), white.withAlphaComponent(fade))
+
+        case .loading:
+            // Orbiting dual thought sparkles above head
+            for i in 0..<3 {
+                let g = T * 3.2 + CGFloat(i) * (2 * .pi / 3)
+                let pos = CGPoint(x: head.x + cos(g) * 18, y: min(CGFloat(canvasH) - 10, top + 4 + sin(g) * 4.5))
+                sparkle4(c, pos, i == 0 ? 4.2 : 3.0, (i == 0 ? accent : accent2).withAlphaComponent(0.9), white.withAlphaComponent(0.9))
+            }
+
+        default:
+            break
         }
-        if bones {
-            let cols = ["E8536B", "4FB3E0", "E8536B", "4FB3E0", "9A6BE8", "E5B437", "62D08C", "62D08C"]
-            for (i, b) in f.bones.enumerated() {
-                let col = NSColor(hex: cols[i % cols.count]), pts = b.map { CGPoint(x: CGFloat($0.x), y: CGFloat($0.y)) }
-                line(c, pts, col, 1.3, halo: nil)
-                for p in pts { let r: CGFloat = 1.5; c.setFillColor(.white); c.fillEllipse(in: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r)); c.setStrokeColor(col.cgColor); c.setLineWidth(0.7); c.strokeEllipse(in: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r)) }
-            }
+
+        if showGuide {
+            drawGazeCompass(c, a: a, p: p, accent: accent)
         }
     }
 
-    private static func line(_ c: CGContext, _ p: [CGPoint], _ col: NSColor, _ w: CGFloat, halo: NSColor?) {
-        if let halo { c.addLines(between: p); c.setLineWidth(w + 2.4); c.setStrokeColor(halo.cgColor); c.strokePath() }
-        c.addLines(between: p); c.setLineWidth(w); c.setStrokeColor(col.cgColor); c.strokePath()
+    private static func drawSpeechBubble(_ c: CGContext, phrase: String, head: CGPoint, top: CGFloat, heading: Float, accent: NSColor, scale: CGFloat, alpha: CGFloat) {
+        c.saveGState()
+        c.setAlpha(alpha)
+
+        let font = bubbleFont(12.5)
+        let para = NSMutableParagraphStyle()
+        para.alignment = .center
+        para.lineBreakMode = .byWordWrapping
+        para.lineSpacing = 1.5
+        let attrs: [NSAttributedString.Key: Any] = [
+            .font: font,
+            .foregroundColor: NSColor(white: 0.12, alpha: 1),
+            .paragraphStyle: para
+        ]
+        let maxTextW: CGFloat = 176
+        let str = NSAttributedString(string: phrase, attributes: attrs)
+        let measured = str.boundingRect(with: CGSize(width: maxTextW, height: 80), options: [.usesLineFragmentOrigin, .usesFontLeading])
+        let bw = min(204, max(54, ceil(measured.width) + 22))
+        let bh = max(26, ceil(measured.height) + 12)
+
+        let side: CGFloat = cos(CGFloat(heading)) > 0.15 ? 1 : -1
+        let halfW = bw * 0.5 * scale
+        let cx = min(max(head.x + side * 14, halfW + 5), CGFloat(canvasW) - halfW - 5)
+        let cy = min(max(top + bh * 0.5 + 8, 90), CGFloat(canvasH) - bh * 0.5 - 4)
+
+        c.translateBy(x: cx, y: cy)
+        c.scaleBy(x: scale, y: scale)
+
+        // Tail dots pointing to character head
+        let tx = max(-bw * 0.34, min(bw * 0.34, (head.x - cx) * 0.55))
+        for (ox, oy, r) in [(tx, -bh * 0.5 - 3.2, 3.6), (tx * 1.15, -bh * 0.5 - 8.2, 2.2)] as [(CGFloat, CGFloat, CGFloat)] {
+            let dotRect = CGRect(x: ox - r, y: oy - r, width: r * 2, height: r * 2)
+            c.setFillColor(NSColor.white.cgColor)
+            c.fillEllipse(in: dotRect)
+            c.setStrokeColor(accent.cgColor)
+            c.setLineWidth(1.6)
+            c.strokeEllipse(in: dotRect)
+        }
+
+        let rect = CGRect(x: -bw * 0.5, y: -bh * 0.5, width: bw, height: bh)
+        let pill = CGPath(roundedRect: rect, cornerWidth: min(13, bh * 0.48), cornerHeight: min(13, bh * 0.48), transform: nil)
+        c.saveGState()
+        c.setShadow(offset: CGSize(width: 0, height: -2), blur: 5, color: NSColor(white: 0, alpha: 0.14).cgColor)
+        c.addPath(pill)
+        c.setFillColor(NSColor(white: 1, alpha: 0.97).cgColor)
+        c.fillPath()
+        c.restoreGState()
+
+        c.addPath(pill)
+        c.setStrokeColor(accent.cgColor)
+        c.setLineWidth(2.1)
+        c.strokePath()
+
+        // Tiny corner sparkle on bubble
+        sparkle4(c, CGPoint(x: bw * 0.5 - 3, y: bh * 0.5 - 3), 3.6, accent, .white)
+
+        let old = NSGraphicsContext.current
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: c, flipped: false)
+        let textRect = CGRect(x: -ceil(measured.width) * 0.5, y: -ceil(measured.height) * 0.5 - 0.5, width: ceil(measured.width), height: ceil(measured.height))
+        str.draw(with: textRect, options: [.usesLineFragmentOrigin, .usesFontLeading])
+        NSGraphicsContext.current = old
+        c.restoreGState()
     }
-    private static func oval(_ c: CGContext, _ r: CGRect, _ w: CGFloat) {
-        c.setFillColor(.white); c.fillEllipse(in: r); c.setStrokeColor(NSColor(white: 0.04, alpha: 1).cgColor); c.setLineWidth(w); c.strokeEllipse(in: r)
-        if r.width > 30 { c.setLineWidth(w * 0.55); c.strokeEllipse(in: r.insetBy(dx: -0.6, dy: 1).offsetBy(dx: 1.1, dy: -0.8)) }
+
+    private static func drawGazeCompass(_ c: CGContext, a: Animator, p: SpritePlacement, accent: NSColor) {
+        let center = p.position
+        let rx: CGFloat = 54, ry: CGFloat = 22
+        let activeIdx = SpriteAtlas.directionIndex(heading: a.gazeHeading ?? a.heading)
+        c.saveGState()
+        c.setStrokeColor(accent.withAlphaComponent(0.28).cgColor)
+        c.setLineWidth(1.2)
+        c.strokeEllipse(in: CGRect(x: center.x - rx, y: center.y - ry, width: rx * 2, height: ry * 2))
+        for i in 0..<16 {
+            let cw = CGFloat(i) / 16.0 * 2 * .pi
+            // cw=0 is UP (+y), cw=pi/2 is RIGHT (+x)
+            let q = CGPoint(x: center.x + sin(cw) * rx, y: center.y + cos(cw) * ry)
+            let isCur = i == activeIdx
+            let r: CGFloat = isCur ? 3.6 : 1.7
+            c.setFillColor((isCur ? accent : accent.withAlphaComponent(0.45)).cgColor)
+            c.fillEllipse(in: CGRect(x: q.x - r, y: q.y - r, width: r * 2, height: r * 2))
+            if isCur {
+                c.setStrokeColor(NSColor.white.cgColor)
+                c.setLineWidth(1.2)
+                c.strokeEllipse(in: CGRect(x: q.x - r, y: q.y - r, width: r * 2, height: r * 2))
+            }
+        }
+        c.restoreGState()
     }
-    static func bubbleFont(_ s: CGFloat) -> NSFont { NSFont(name: "ChalkboardSE-Bold", size: s) ?? .systemFont(ofSize: s, weight: .black) }
+
+    static func bubbleFont(_ s: CGFloat) -> NSFont {
+        NSFont(name: "PingFangSC-Semibold", size: s)
+            ?? NSFont(name: "HiraginoSans-W6", size: s)
+            ?? .systemFont(ofSize: s, weight: .semibold)
+    }
+
     private static func text(_ c: CGContext, _ s: String, at p: CGPoint, size: CGFloat, color: NSColor, halo: NSColor?, tilt: CGFloat) {
         let font = bubbleFont(size)
-        c.saveGState(); c.translateBy(x: p.x, y: p.y); c.rotate(by: tilt)
-        let old = NSGraphicsContext.current; NSGraphicsContext.current = NSGraphicsContext(cgContext: c, flipped: false)
-        let a = NSAttributedString(string: s, attributes: [.font: font, .foregroundColor: color]), z = a.size(), at = CGPoint(x: -z.width / 2, y: -z.height / 2)
-        if let halo { NSAttributedString(string: s, attributes: [.font: font, .strokeColor: halo.withAlphaComponent(color.alphaComponent * 0.9), .strokeWidth: 22]).draw(at: at) }
+        c.saveGState()
+        c.translateBy(x: p.x, y: p.y)
+        c.rotate(by: tilt)
+        let old = NSGraphicsContext.current
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: c, flipped: false)
+        let a = NSAttributedString(string: s, attributes: [.font: font, .foregroundColor: color])
+        let z = a.size(), at = CGPoint(x: -z.width / 2, y: -z.height / 2)
+        if let halo {
+            NSAttributedString(string: s, attributes: [.font: font, .strokeColor: halo, .strokeWidth: 18]).draw(at: at)
+        }
         a.draw(at: at)
-        NSGraphicsContext.current = old; c.restoreGState()
+        NSGraphicsContext.current = old
+        c.restoreGState()
     }
+
     private static func shape(_ c: CGContext, _ p: CGPath, _ col: NSColor, _ halo: NSColor) {
-        c.addPath(p); c.setStrokeColor(halo.cgColor); c.setLineWidth(2.4); c.strokePath(); c.addPath(p); c.setFillColor(col.cgColor); c.fillPath()
+        c.addPath(p); c.setStrokeColor(halo.cgColor); c.setLineWidth(2.2); c.strokePath()
+        c.addPath(p); c.setFillColor(col.cgColor); c.fillPath()
     }
-    private static func heart(_ c: CGContext, _ o: CGPoint, _ r: CGFloat, _ col: NSColor, _ halo: NSColor) {
-        let p = CGMutablePath(); func q(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: o.x + x * r, y: o.y + y * r) }
-        p.move(to: q(0, -0.9)); p.addCurve(to: q(0, 0.5), control1: q(-1.5, 0.1), control2: q(-0.8, 1.25)); p.addCurve(to: q(0, -0.9), control1: q(0.8, 1.25), control2: q(1.5, 0.1)); p.closeSubpath()
+
+    private static func sparkle4(_ c: CGContext, _ o: CGPoint, _ r: CGFloat, _ col: NSColor, _ halo: NSColor) {
+        let p = CGMutablePath()
+        for i in 0..<8 {
+            let g = CGFloat(i) / 8 * 2 * .pi
+            let rad = i % 2 == 0 ? r : r * 0.30
+            let q = CGPoint(x: o.x + cos(g) * rad, y: o.y + sin(g) * rad)
+            i == 0 ? p.move(to: q) : p.addLine(to: q)
+        }
+        p.closeSubpath()
         shape(c, p, col, halo)
     }
-    private static func star(_ c: CGContext, _ o: CGPoint, _ r: CGFloat, _ col: NSColor, _ halo: NSColor) {
+
+    private static func heart(_ c: CGContext, _ o: CGPoint, _ r: CGFloat, _ col: NSColor, _ halo: NSColor) {
         let p = CGMutablePath()
-        for i in 0..<10 { let g = CGFloat(i) / 10 * 2 * .pi + .pi / 2, k = i % 2 == 0 ? r : r * 0.48, q = CGPoint(x: o.x + cos(g) * k, y: o.y + sin(g) * k); i == 0 ? p.move(to: q) : p.addLine(to: q) }
-        p.closeSubpath(); shape(c, p, col, halo)
+        func q(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: o.x + x * r, y: o.y + y * r) }
+        p.move(to: q(0, -0.9))
+        p.addCurve(to: q(0, 0.5), control1: q(-1.5, 0.1), control2: q(-0.8, 1.25))
+        p.addCurve(to: q(0, -0.9), control1: q(0.8, 1.25), control2: q(1.5, 0.1))
+        p.closeSubpath()
+        shape(c, p, col, halo)
+    }
+
+    private static func star5(_ c: CGContext, _ o: CGPoint, _ r: CGFloat, _ col: NSColor, _ halo: NSColor) {
+        let p = CGMutablePath()
+        for i in 0..<10 {
+            let g = CGFloat(i) / 10 * 2 * .pi + .pi / 2
+            let k = i % 2 == 0 ? r : r * 0.48
+            let q = CGPoint(x: o.x + cos(g) * k, y: o.y + sin(g) * k)
+            i == 0 ? p.move(to: q) : p.addLine(to: q)
+        }
+        p.closeSubpath()
+        shape(c, p, col, halo)
+    }
+
+    private static func sweatDrop(_ c: CGContext, _ o: CGPoint, _ r: CGFloat, _ col: NSColor, _ halo: NSColor) {
+        let p = CGMutablePath()
+        p.move(to: CGPoint(x: o.x, y: o.y + r * 1.3))
+        p.addCurve(to: CGPoint(x: o.x, y: o.y - r), control1: CGPoint(x: o.x - r * 1.1, y: o.y + r * 0.1), control2: CGPoint(x: o.x - r * 0.9, y: o.y - r))
+        p.addCurve(to: CGPoint(x: o.x, y: o.y + r * 1.3), control1: CGPoint(x: o.x + r * 0.9, y: o.y - r), control2: CGPoint(x: o.x + r * 1.1, y: o.y + r * 0.1))
+        p.closeSubpath()
+        shape(c, p, col, halo)
     }
 }

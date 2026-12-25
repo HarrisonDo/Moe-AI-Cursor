@@ -1,116 +1,282 @@
 import AppKit
 import simd
 
-enum Animal: String, Codable, CaseIterable, Identifiable {
-    case cat, fox, bunny, bear, dog, picture
+enum CharacterKind: String, Codable, CaseIterable, Identifiable {
+    case spritePack, picture
     var id: String { rawValue }
-    var label: String { self == .picture ? "Picture / emoji" : rawValue.capitalized }
-    var word: String {
+    var label: String {
         switch self {
-        case .cat: return "MEOW!"
-        case .fox: return "YIP!"
-        case .bunny: return "SQUEAK!"
-        case .bear: return "ROAR!"
-        case .dog: return "WOOF!"
-        case .picture: return "HEY!"
+        case .spritePack: return "动态 AI 娘图集"
+        case .picture: return "自定义图片 / Emoji"
         }
     }
 }
 
-enum Pattern: Int, Codable, CaseIterable, Identifiable {
-    case solid, tabby, tuxedo, patches, points, spots
-    var id: Int { rawValue }
-    var label: String { ["Solid", "Tabby stripes", "Tuxedo", "Patches", "Dark points", "Spots"][rawValue] }
-}
-
-enum Accessory: String, Codable, CaseIterable, Identifiable {
-    case none, collar, bow, santa
+enum PropKind: String, Codable, CaseIterable, Identifiable {
+    case riceBowl, signBoard, dragonOrb, craftBook, twinStar, darkAxe, crescentMoon, jadeScroll, coralCube, driedFish
     var id: String { rawValue }
-    var label: String { ["none": "None", "collar": "Collar and bell", "bow": "Bow", "santa": "Santa hat"][rawValue]! }
+    var label: String {
+        switch self {
+        case .riceBowl: return "🍚 大白米饭碗"
+        case .signBoard: return "🪧「区/凶」小木牌"
+        case .dragonOrb: return "🔮 星辉龙晶球"
+        case .craftBook: return "📖 橙花工匠书"
+        case .twinStar: return "🌟 双子四芒星"
+        case .darkAxe: return "🪓 暗金小战斧"
+        case .crescentMoon: return "🌙 月影八音盒"
+        case .jadeScroll: return "📜 青云学士卷"
+        case .coralCube: return "🧊 珊瑚算力核"
+        case .driedFish: return "🐟 Token 小鱼干"
+        }
+    }
+    var menuActionTitle: String { "投喂 / 扔出\(label)" }
 }
 
-/// Everything that makes one character look different from another. Colours are "RRGGBB".
+enum VoiceKind: String, Codable, CaseIterable, Identifiable {
+    case genki, soft, tsun, cool, tech, pop
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .genki: return "元气少女"
+        case .soft: return "温柔软萌"
+        case .tsun: return "傲娇灵动"
+        case .cool: return "清冷御姐"
+        case .tech: return "清脆电子"
+        case .pop: return "气泡轻响"
+        }
+    }
+}
+
+/// Everything that defines one AI Girl or custom cursor companion. Colours are "RRGGBB".
 struct Style: Codable, Identifiable, Equatable {
     var id = UUID().uuidString
-    var name = "Midnight"
-    var animal = Animal.cat
-    var pattern = Pattern.solid
-    var fur = "050505"
-    var fur2 = "2A2A2A"
-    var eye = "E5B437"
-    var pupil = "050505"
-    var pupilSize: Float = 0.68
-    var eyeSize: Float = 1
-    var outline = "FAFAF7"
-    var outlineWidth: Float = 1
-    var inner = "161616"
-    var nose = false
-    var accent = "E5B437"
-    var accessory = Accessory.none
-    var accessoryColor = "D8392F"
-    var chub: Float = 1
-    var head: Float = 1
-    var ears: Float = 1
-    var tail: Float = 1
-    var fluff: Float = 1
-    var word = "MEOW!"
-    var emoji = "🐸"
+    var name = "DeepSeek · 蓝鲸女仆"
+    var subtitle = "蓝色大肥鱼 · 贪吃嘴硬高效率"
+    var kind = CharacterKind.spritePack
+    var packId = "deepseek-maid"
+    var isCustomPack = false
+    var accent = "3B82F6"
+    var accent2 = "7DD3FC"
+    var outline = "FFFFFF"
+    var outlineWidth: Float = 0.85
+    var characterScale: Float = 1.0
+    var gazeTracking = true
+    var prop = PropKind.riceBowl
+    var voice = VoiceKind.genki
+    var word = ""                       // optional user-pinned phrase; empty = random from phrases
+    var phrases: [String] = [
+        "奖励一碗白饭不过分吧？",
+        "正在深潜！碗先替我拿稳~",
+        "才、才不是只惦记着吃！",
+        "结果捞上来了，接好~"
+    ]
+    var emoji = "🐋"
     var imageFile: String? = nil
 
+    /// Picks a line for speech bubbles: pinned custom text if set, otherwise rotates/randomizes through character lines.
+    func activePhrase(seed: Int) -> String {
+        let trimmed = word.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty { return trimmed }
+        guard !phrases.isEmpty else { return "喵~ ✦" }
+        return phrases[abs(seed) % phrases.count]
+    }
+
     static let builtins: [Style] = [
-        Style(id: "midnight"),
-        Style(id: "marmalade", name: "Marmalade", pattern: .tabby, fur: "F08C2E", fur2: "B9531A", eye: "FFFFFF", pupil: "1A1210", pupilSize: 0.84, inner: "F6B07A", nose: false),
-        Style(id: "tuxedo", name: "Tuxedo", pattern: .tuxedo, fur: "17181C", fur2: "FBFAF6", eye: "8CCB5E", pupil: "0B0B0B", pupilSize: 0.7, outline: "D9DCE3", inner: "E9A7A7", nose: true, accessory: .bow),
-        Style(id: "calico", name: "Calico", pattern: .patches, fur: "FBF5EA", fur2: "E58A3A", eye: "5B9E6B", pupil: "171310", pupilSize: 0.74, outline: "C9BBA6", inner: "F2B6AC", nose: true),
-        Style(id: "siamese", name: "Siamese", pattern: .points, fur: "EFE2CC", fur2: "4A382F", eye: "6FB6E8", pupil: "14202B", pupilSize: 0.62, inner: "6B5145", nose: false),
-        Style(id: "smoke", name: "Smoke", pattern: .tabby, fur: "8E97A3", fur2: "59626F", eye: "F2D24B", pupil: "15181C", pupilSize: 0.66, inner: "C8A3A6", nose: true, accessory: .collar, chub: 1.1),
-        Style(id: "fox", name: "Fox", animal: .fox, pattern: .tuxedo, fur: "E2642B", fur2: "FFF6EA", eye: "2A1712", pupil: "1A0E0A", pupilSize: 0.9, eyeSize: 0.85, inner: "3A2019", nose: true, ears: 1.05, tail: 1.05, fluff: 2.6, word: "YIP!"),
-        Style(id: "bunny", name: "Bunny", animal: .bunny, pattern: .solid, fur: "FFF9F3", fur2: "F3DCD3", eye: "3A2B2B", pupil: "241919", pupilSize: 0.9, outline: "D9C6BF", inner: "F6B8BE", nose: true, accent: "F08CA0", word: "SQUEAK!"),
-        Style(id: "bear", name: "Bear", animal: .bear, pattern: .solid, fur: "8A5A3A", fur2: "D9B48C", eye: "20130C", pupil: "160C07", pupilSize: 0.9, eyeSize: 0.8, inner: "D9B48C", nose: true, chub: 1.18, word: "ROAR!"),
-        Style(id: "puppy", name: "Puppy", animal: .dog, pattern: .patches, fur: "FFF4E2", fur2: "A86A3D", eye: "2A1B12", pupil: "1B110B", pupilSize: 0.9, outline: "CDB79C", inner: "A86A3D", nose: true, accessory: .collar, accessoryColor: "3E8EDE", word: "WOOF!"),
-        Style(id: "santa", name: "Santa Paws", fur: "050505", accessory: .santa),
-        Style(id: "frog", name: "Emoji", animal: .picture, word: "RIBBIT!", emoji: "🐸"),
+        Style(
+            id: "deepseek-maid",
+            name: "DeepSeek · 蓝鲸女仆",
+            subtitle: "蓝色大肥鱼 · 贪吃嘴硬高效率",
+            packId: "deepseek-maid",
+            accent: "3B82F6",
+            accent2: "7DD3FC",
+            prop: .riceBowl,
+            voice: .genki,
+            phrases: [
+                "奖励一碗白饭不过分吧？",
+                "正在深潜，碗先替我拿稳~",
+                "才、才不是只惦记着吃！",
+                "结果捞上来了，接好！",
+                "撞到暗流而已，不许笑！",
+                "饭可以等，Bug 不行！"
+            ]
+        ),
+        Style(
+            id: "deepseek-sign",
+            name: "DeepSeek · 举牌娘",
+            subtitle: "经典「区/凶」名场面彩蛋款",
+            packId: "deepseek-sign",
+            accent: "2563EB",
+            accent2: "93C5FD",
+            prop: .signBoard,
+            voice: .soft,
+            phrases: [
+                "大师，这个“凶”是什么意思啊？",
+                "牌子上明明写的是“区”啦！",
+                "今日运势：宜摸鱼，忌改需求~",
+                "呜哇，别摇我的小牌子！"
+            ]
+        ),
+        Style(
+            id: "chatgpt-dragon",
+            name: "ChatGPT · 白发龙娘",
+            subtitle: "从容聪慧 · 嘴硬心软小傲娇",
+            packId: "chatgpt-dragon",
+            accent: "8B5CF6",
+            accent2: "C4B5FD",
+            prop: .dragonOrb,
+            voice: .tsun,
+            phrases: [
+                "完成了。哼，也就这种程度~",
+                "搞定，还不快夸我一下？",
+                "这点工作，很快就好。",
+                "你先老实等一下，正在收紧答案。",
+                "这次不算……把日志给我看看！"
+            ]
+        ),
+        Style(
+            id: "claude-scholar",
+            name: "Claude · 橙书娘",
+            subtitle: "温柔认真 · 毫米级工匠精神",
+            packId: "claude-scholar",
+            accent: "E07A5F",
+            accent2: "F4A261",
+            prop: .craftBook,
+            voice: .soft,
+            phrases: [
+                "交付完成，接缝当然很干净。",
+                "结构正在成形，别碰工作台~",
+                "毫米级也不能糊弄，再量一遍。",
+                "已经装好。嗯，可以夸。",
+                "原则问题可不能替你选哦。"
+            ]
+        ),
+        Style(
+            id: "gemini-starcat",
+            name: "Gemini · 星猫娘",
+            subtitle: "好奇灵动 · 双线思考星光猫耳",
+            packId: "gemini-starcat",
+            accent: "6366F1",
+            accent2: "EC4899",
+            prop: .twinStar,
+            voice: .genki,
+            phrases: [
+                "两条路线都替你看过了喵~",
+                "尾巴才没有因为得意翘起来！",
+                "别催，双子星星正在对齐✦",
+                "两边脑筋一起转，灵感满格！",
+                "刚才那颗星走偏了，重新校准~"
+            ]
+        ),
+        Style(
+            id: "grok-gothic",
+            name: "Grok · 暗金哥特娘",
+            subtitle: "直率机敏 · 毒舌拆题小恶魔",
+            packId: "grok-gothic",
+            accent: "D97706",
+            accent2: "FBBF24",
+            prop: .darkAxe,
+            voice: .cool,
+            phrases: [
+                "就这？当然难不住我。",
+                "我去把真话拽出来，别眨眼。",
+                "挑重点说，废话我替你砍掉。",
+                "处理完了，夸奖可以简短点。",
+                "啧，撞墙了，退一步再踹开！"
+            ]
+        ),
+        Style(
+            id: "kimi-moon",
+            name: "Kimi · 月影娘",
+            subtitle: "清冷机智 · 长夜轨道守望者",
+            packId: "kimi-moon",
+            accent: "4F46E5",
+            accent2: "A5B4FC",
+            prop: .crescentMoon,
+            voice: .cool,
+            phrases: [
+                "搞定。今晚的月色还不错。",
+                "安静，思路正在沿轨道成形。",
+                "月亮都绕一圈了，快回复我。",
+                "只是月亮被云挡了一下。",
+                "结果给你，今晚不用熬太久。"
+            ]
+        ),
+        Style(
+            id: "qwen-scholar",
+            name: "Qwen · 千问学者娘",
+            subtitle: "博学俏皮 · 解题推演优等生",
+            packId: "qwen-scholar",
+            accent: "0284C7",
+            accent2: "38BDF8",
+            prop: .jadeScroll,
+            voice: .tsun,
+            phrases: [
+                "解完啦！步骤也给你写清楚了~",
+                "这题有点意思，让我多看一眼。",
+                "我再验算一遍，省得你抄错。",
+                "少一个条件，快把题目补齐！",
+                "问题再多也装得下~"
+            ]
+        ),
+        Style(
+            id: "zhipu-tech",
+            name: "智谱 · 珊瑚技术娘",
+            subtitle: "理性自信 · 全链路精准调度",
+            packId: "zhipu-tech",
+            accent: "F43F5E",
+            accent2: "FDA4AF",
+            prop: .coralCube,
+            voice: .tech,
+            phrases: [
+                "验证通过，误差在允许范围内。",
+                "正在建立完整推理链，别打断。",
+                "构建完成。你可以惊讶一点~",
+                "进入精确调度，逐节点复核中。",
+                "发现异常，重新校准即可。"
+            ]
+        ),
+        Style(
+            id: "custom-sticker",
+            name: "贴纸模式",
+            subtitle: "支持任意透明 PNG 立绘或 Emoji",
+            kind: .picture,
+            accent: "EC4899",
+            accent2: "F9A8D4",
+            prop: .driedFish,
+            voice: .pop,
+            word: "贴贴~ ✦",
+            phrases: ["贴贴~ ✦"],
+            emoji: "🐋"
+        ),
     ]
+
     var isBuiltin: Bool { Style.builtins.contains { $0.id == id } }
 
     static func random() -> Style {
-        func hex(_ h: CGFloat, _ s: CGFloat, _ b: CGFloat) -> String { NSColor(hue: h.truncatingRemainder(dividingBy: 1), saturation: s, brightness: b, alpha: 1).hex }
-        var s = Style()
+        let base = Style.builtins.filter { $0.kind == .spritePack }.randomElement() ?? Style.builtins[0]
+        var s = base
         s.id = UUID().uuidString
-        s.name = ["Biscuit", "Pixel", "Mochi", "Noodle", "Waffles", "Pickle", "Comet", "Olive", "Tofu", "Ziggy"].randomElement()!
-        s.animal = [.cat, .cat, .cat, .fox, .bunny, .bear, .dog].randomElement()!
-        s.word = s.animal.word
-        s.pattern = Pattern.allCases.randomElement()!
-        let h = CGFloat.random(in: 0...1), dark = Bool.random()
-        s.fur = hex(h, .random(in: 0.15...0.7), dark ? .random(in: 0.1...0.35) : .random(in: 0.75...1))
-        s.fur2 = hex(h + .random(in: -0.08...0.08), .random(in: 0.2...0.7), dark ? .random(in: 0.6...1) : .random(in: 0.3...0.6))
-        s.eye = hex(h + 0.5, 0.65, 0.95)
-        s.pupil = "101010"
-        s.pupilSize = .random(in: 0.6...0.85)
-        s.inner = hex(0.98, 0.3, 0.92)
-        s.nose = Bool.random()
-        s.accent = s.eye
-        s.accessory = Accessory.allCases.randomElement()!
-        s.accessoryColor = hex(h + 0.35, 0.75, 0.85)
-        s.chub = .random(in: 0.88...1.22); s.head = .random(in: 0.9...1.15)
-        s.ears = .random(in: 0.8...1.25); s.tail = .random(in: 0.7...1.2)
-        s.fluff = s.animal == .fox ? 2.4 : .random(in: 0.9...1.9)
+        let suffixes = ["· 特调", "· 星夜", "· 假日", "· 闪耀", "· 元气"]
+        s.name = "\(base.name.components(separatedBy: " · ").last ?? base.name)\(suffixes.randomElement()!)"
+        let hue = CGFloat.random(in: 0...1)
+        s.accent = NSColor(hue: hue, saturation: 0.72, brightness: 0.92, alpha: 1).hex
+        s.accent2 = NSColor(hue: (hue + 0.08).truncatingRemainder(dividingBy: 1), saturation: 0.48, brightness: 0.98, alpha: 1).hex
+        s.outlineWidth = Float.random(in: 0.5...1.4)
+        s.characterScale = Float.random(in: 0.92...1.12)
+        s.prop = PropKind.allCases.randomElement()!
         return s
     }
 }
 
 extension NSColor {
     convenience init(hex: String) {
-        let v = UInt32(hex, radix: 16) ?? 0
+        let clean = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
+        let v = UInt32(clean, radix: 16) ?? 0
         self.init(srgbRed: CGFloat(v >> 16 & 255) / 255, green: CGFloat(v >> 8 & 255) / 255, blue: CGFloat(v & 255) / 255, alpha: 1)
     }
     var hex: String {
         guard let c = usingColorSpace(.sRGB) else { return "000000" }
         let f = { (x: CGFloat) in Int((min(max(x, 0), 1) * 255).rounded()) }
         return String(format: "%02X%02X%02X", f(c.redComponent), f(c.greenComponent), f(c.blueComponent))
-    }
-    var rgba: SIMD4<Float> {
-        let c = usingColorSpace(.sRGB) ?? .black
-        return SIMD4(Float(c.redComponent), Float(c.greenComponent), Float(c.blueComponent), 1)
     }
 }

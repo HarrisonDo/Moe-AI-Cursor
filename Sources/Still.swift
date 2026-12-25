@@ -1,100 +1,229 @@
 import AppKit
 
-/// Still pictures: gallery thumbnails, app icon, menu bar icon, test sheets.
+/// Still pictures: gallery thumbnails, app icon, menu bar icon, and multi-character preview sheets.
 enum Still {
-    static func image(_ s: Style, act: Act = .idle, t: Float = 0, heading: Float = -2.3, scale: CGFloat = 2, crop: CGRect = CGRect(x: 0, y: 0, width: 240, height: 220), shadow: Float = 1, bones: Bool = false, tweak: ((inout Pose) -> Void)? = nil) -> CGImage? {
+    static func image(_ s: Style, act: Act = .idle, t: Float = 0, heading: Float = -2.3, idleSeconds: Double = 2.0, scale: CGFloat = 2, crop: CGRect = CGRect(x: 0, y: 0, width: 240, height: 220), shadow: Float = 1) -> CGImage? {
         let w = Int(crop.width * scale), h = Int(crop.height * scale)
-        guard let c = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
-        let a = Animator(); a.heading = heading
+        guard let c = CGContext(
+            data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        c.interpolationQuality = .high
+        let a = Animator()
+        a.heading = heading
+        a.idleSeconds = idleSeconds
         if act == .walk { a.gait = 1.6 } else if act == .run { a.gait = 2.6 }
-        a.play(act); a.seek(t)
-        c.scaleBy(x: scale, y: scale); c.translateBy(x: -crop.minX, y: -crop.minY)
-        if s.animal == .picture {
-            guard let g = Sticker.image(s) else { return nil }
-            c.draw(g, in: CGRect(x: 120 - 60, y: 46, width: 120, height: 120))
-            return c.makeImage()
+        a.play(act)
+        a.seek(t)
+
+        c.scaleBy(x: scale, y: scale)
+        c.translateBy(x: -crop.minX, y: -crop.minY)
+
+        let p = CharacterLayout.compute(a, s)
+        if shadow > 0 {
+            c.setFillColor(NSColor(white: 0, alpha: CGFloat(0.15 * shadow)).cgColor)
+            c.fillEllipse(in: p.shadowRect)
         }
-        var p = a.pose; tweak?(&p)
-        let f = buildRig(p, style: s, heading: heading + a.spin, eyes: a.eyes, spinner: act == .loading ? frac(t) : -1, time: t, shadow: shadow)
-        if let g = Renderer.shared.image(f, crop: crop, scale: scale) { c.draw(g, in: crop) }
-        Effects.draw(c, a, f, s, bones: bones)
+        if let g = p.image {
+            c.saveGState()
+            c.translateBy(x: p.position.x, y: p.position.y)
+            c.rotate(by: p.rotation)
+            c.scaleBy(x: p.scaleX, y: p.scaleY)
+            let drawRect = CGRect(
+                x: -p.anchor.x * p.size.width,
+                y: -p.anchor.y * p.size.height,
+                width: p.size.width,
+                height: p.size.height
+            )
+            c.draw(g, in: drawRect)
+            c.restoreGState()
+        }
+        Effects.draw(c, a, p, s)
         return c.makeImage()
     }
 
-    /// Just the head, for icons.
+    /// Chibi head portrait for the macOS menu bar icon and header avatar.
     static func head(_ s: Style, px: CGFloat) -> CGImage? {
-        if s.animal == .picture { return Sticker.image(s) }
-        let tall: CGFloat = s.animal == .bunny ? 100 : 72, side = tall
-        return image(s, act: .sit, heading: -1.75, scale: px / side, crop: CGRect(x: 120 - side / 2, y: 58 + 34, width: side, height: side), shadow: 0) { $0.headPitch = 0.3; $0.headRoll = 0.1; $0.eyeOpen = 1; $0.earBack = 0 }
+        let portrait: CGImage?
+        if s.kind == .spritePack, let atlas = SpriteAtlas.load(for: s) {
+            portrait = atlas.headPortrait(outlineHex: s.outline, outlineWidth: max(0.5, s.outlineWidth * 0.7))
+        } else {
+            portrait = Sticker.image(s)
+        }
+        guard let src = portrait else { return nil }
+        let n = max(16, Int(px.rounded()))
+        guard let c = CGContext(
+            data: nil, width: n, height: n, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        c.interpolationQuality = .high
+        let k = min(CGFloat(n) / CGFloat(src.width), CGFloat(n) / CGFloat(src.height)) * 0.96
+        let w = CGFloat(src.width) * k, h = CGFloat(src.height) * k
+        c.draw(src, in: CGRect(x: (CGFloat(n) - w) * 0.5, y: (CGFloat(n) - h) * 0.5, width: w, height: h))
+        return c.makeImage()
     }
 
+    /// Generates the macOS squircle App Icon tinted with the active AI Girl's signature theme gradient.
     static func appIcon(_ s: Style, px: Int) -> CGImage? {
-        guard let c = CGContext(data: nil, width: px, height: px, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
-        let S = CGFloat(px) / 1024; c.scaleBy(x: S, y: S); c.interpolationQuality = .high
-        let r = CGRect(x: 100, y: 100, width: 824, height: 824), path = CGPath(roundedRect: r, cornerWidth: 186, cornerHeight: 186, transform: nil)
-        c.saveGState(); c.setShadow(offset: CGSize(width: 0, height: -10 * S), blur: 24 * S, color: NSColor(white: 0, alpha: 0.3).cgColor); c.addPath(path); c.setFillColor(NSColor(hex: "E5B437").cgColor); c.fillPath(); c.restoreGState()
-        c.addPath(path); c.clip()
-        let g = CGGradient(colorsSpace: nil, colors: [NSColor(hex: "F3CB57").cgColor, NSColor(hex: "DDA526").cgColor] as CFArray, locations: nil)!
-        c.drawLinearGradient(g, start: CGPoint(x: 0, y: 924), end: CGPoint(x: 0, y: 100), options: [])
-        if s.animal == .picture { if let i = Sticker.image(s) { c.draw(i, in: r.insetBy(dx: 110, dy: 110)) } }
-        else {
-            let side: CGFloat = s.animal == .bunny ? 125 : 84
-            if let i = image(s, act: .sit, heading: -1.85, scale: 824 * S / side * 1, crop: CGRect(x: 120 - side / 2, y: 58 + 22, width: side, height: side), shadow: 0, tweak: { $0.headRoll = 0.1; $0.headPitch = 0.3; $0.tailSide = 0; $0.tailUp = 0; $0.eyeOpen = 1; $0.earBack = 0 }) { c.draw(i, in: r) }
+        guard let c = CGContext(
+            data: nil, width: px, height: px, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        let S = CGFloat(px) / 1024
+        c.scaleBy(x: S, y: S)
+        c.interpolationQuality = .high
+
+        let r = CGRect(x: 100, y: 100, width: 824, height: 824)
+        let path = CGPath(roundedRect: r, cornerWidth: 186, cornerHeight: 186, transform: nil)
+        c.saveGState()
+        c.setShadow(offset: CGSize(width: 0, height: -12 * S), blur: 26 * S, color: NSColor(white: 0, alpha: 0.28).cgColor)
+        c.addPath(path)
+        c.setFillColor(NSColor(hex: s.accent).cgColor)
+        c.fillPath()
+        c.restoreGState()
+
+        c.addPath(path)
+        c.clip()
+        let cTop = NSColor(hex: s.accent2).cgColor
+        let cBot = NSColor(hex: s.accent).cgColor
+        if let grad = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: [cTop, cBot] as CFArray, locations: [0, 1]) {
+            c.drawLinearGradient(grad, start: CGPoint(x: 180, y: 924), end: CGPoint(x: 844, y: 100), options: [])
+        }
+        // Subtle anime halo circle behind portrait
+        c.setFillColor(NSColor(white: 1, alpha: 0.20).cgColor)
+        c.fillEllipse(in: CGRect(x: 212, y: 200, width: 600, height: 600))
+
+        let portrait: CGImage?
+        if s.kind == .spritePack, let atlas = SpriteAtlas.load(for: s) {
+            portrait = atlas.headPortrait(outlineHex: "FFFFFF", outlineWidth: 1.2)
+        } else {
+            portrait = Sticker.image(s)
+        }
+        if let p = portrait {
+            let box = r.insetBy(dx: 68, dy: 58)
+            let k = min(box.width / CGFloat(p.width), box.height / CGFloat(p.height))
+            let w = CGFloat(p.width) * k, h = CGFloat(p.height) * k
+            c.draw(p, in: CGRect(x: 512 - w * 0.5, y: 100 + (box.height - h) * 0.35, width: w, height: h))
         }
         return c.makeImage()
     }
 
-    static func png(_ i: CGImage, _ path: String) { try? NSBitmapImageRep(cgImage: i).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path)) }
+    static func png(_ i: CGImage, _ path: String) {
+        try? NSBitmapImageRep(cgImage: i).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+    }
 
+    /// Exports a full QA showcase sheet of all 9 built-in AI Girls + 16 gaze directions + reaction states.
     static func sheet(_ path: String) {
-        let acts: [(Act, [Float])] = [(.idle, [0, 0.6, 1.2, 1.7]), (.walk, [0, 0.15, 0.3, 0.45]), (.run, [0, 0.1, 0.2, 0.3]), (.sit, [0, 0.8, 1.6, 2.4]), (.loading, [0, 0.4, 0.9, 1.3]), (.sleep, [0.6, 1.5, 2.4, 3.3]),
-            (.leftPaw, [0.03, 0.12, 0.2, 0.4]), (.rightPaw, [0.03, 0.12, 0.2, 0.4]), (.bothPaws, [0.03, 0.12, 0.2, 0.4]), (.fall, [0.2, 0.5, 1.4, 2.4]), (.purr, [0.2, 0.7, 1.0, 1.5]), (.stretch, [0.1, 0.3, 0.6, 1.0]),
-            (.meow, [0.08, 0.3, 0.6, 1.0]), (.roll, [0, 0.3, 0.7, 1.0]), (.drag, [0, 0.2, 0.4, 0.6]), (.wake, [0.05, 0.3, 0.5, 0.8])]
-        let cw = 200, chh = 184, W = cw * 8 , H = chh * 13
-        guard let c = CGContext(data: nil, width: W, height: H, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
-        c.setFillColor(NSColor(hex: "E8E8E8").cgColor); c.fill(CGRect(x: 0, y: 0, width: W, height: H))
-        func put(_ i: CGImage?, _ col: Int, _ row: Int) { if let i { c.draw(i, in: CGRect(x: col * cw, y: H - (row + 1) * chh, width: cw, height: chh)) } }
-        for (n, a) in acts.enumerated() { for (k, t) in a.1.enumerated() { put(image(Style.builtins[0], act: a.0, t: t, scale: 1), (n % 2) * 4 + k, n / 2) } }
-        for k in 0..<8 { put(image(Style.builtins[0], act: .walk, t: 0.2, heading: Float(k) * .pi / 4, scale: 1), k, 8) }
-        for k in 0..<8 { put(image(Style.builtins[1], act: .walk, t: 0.2, heading: Float(k) * .pi / 4, scale: 1), k, 9) }
-        for (k, s) in Style.builtins.enumerated() { put(image(s, act: k < 8 ? .idle : .sit, scale: 1), k % 8, 10 + k / 8) }
-        for k in 0..<4 { put(image(Style.builtins[k + 6], act: .walk, t: 0.2, heading: -0.6, scale: 1), 4 + k, 11) }
-        for k in 0..<8 { put(image(Style.builtins[k + 2 > 10 ? k : k + 2], act: [.sit, .sleep, .meow, .run][k % 4], t: 1 * (k % 4 == 2 ? 0.3 : 1.5), scale: 1, bones: k == 7), k, 12) }
-        if let i = c.makeImage() { png(i, path) }
+        let builtins = Style.builtins.filter { $0.kind == .spritePack }
+        let cw = 200, ch = 192, cols = 9, rows = 5
+        let W = cw * cols, H = ch * rows
+        guard let c = CGContext(
+            data: nil, width: W, height: H, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return }
+        c.setFillColor(NSColor(hex: "F3F5FA").cgColor)
+        c.fill(CGRect(x: 0, y: 0, width: W, height: H))
+
+        func put(_ img: CGImage?, _ col: Int, _ row: Int) {
+            guard let img else { return }
+            c.draw(img, in: CGRect(x: col * cw, y: H - (row + 1) * ch, width: cw, height: ch))
+        }
+
+        let crop = CGRect(x: 20, y: 26, width: 200, height: 192)
+        // Row 0: All 9 built-in AI Girls in idle
+        for (i, s) in builtins.prefix(cols).enumerated() {
+            put(image(s, act: .idle, t: 0.1, idleSeconds: 2.5, scale: 1, crop: crop), i, 0)
+        }
+        // Row 1: All 9 built-in AI Girls talking with Chinese speech bubbles & running
+        for (i, s) in builtins.prefix(cols).enumerated() {
+            let act: Act = i % 2 == 0 ? .meow : .run
+            put(image(s, act: act, t: 0.25, heading: i % 3 == 0 ? -0.2 : -2.9, scale: 1, crop: crop), i, 1)
+        }
+        //Rows 2-3: DeepSeek Whale Maid across 16 clockwise gaze directions + key reactions
+        let ds = builtins[0]
+        for k in 0..<9 {
+            let angle = Float.pi / 2 - Float(k) * (2 * .pi / 9)
+            put(image(ds, act: .idle, t: 0, heading: angle, idleSeconds: 0.2, scale: 1, crop: crop), k, 2)
+        }
+        let reactions: [(Act, Float)] = [
+            (.leftPaw, 0.14), (.rightPaw, 0.2), (.drag, 0.25), (.purr, 0.5),
+            (.fall, 1.0), (.loading, 0.4), (.sit, 0.4), (.sleep, 2.0), (.roll, 0.35)
+        ]
+        for (i, r) in reactions.enumerated() {
+            put(image(builtins[i % builtins.count], act: r.0, t: r.1, scale: 1, crop: crop), i, 3)
+        }
+        // Row 4: App icons for all 9 AI Girls
+        for (i, s) in builtins.prefix(cols).enumerated() {
+            put(appIcon(s, px: 192), i, 4)
+        }
+        if let out = c.makeImage() { png(out, path) }
     }
 }
 
-/// "Picture" characters: an emoji or the user's own image with a sticker edge.
+/// Custom single-picture / Emoji sticker character renderer with crisp border.
 enum Sticker {
     private static var cache: [String: CGImage] = [:]
     static func image(_ s: Style) -> CGImage? {
         let key = "\(s.emoji)|\(s.imageFile ?? "")|\(s.outline)|\(s.outlineWidth)"
         if let i = cache[key] { return i }
-        let N = 360, c = { CGContext(data: nil, width: N, height: N, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)! }
-        let base = c(), box = CGRect(x: 30, y: 30, width: 300, height: 300)
+        let N = 360
+        let make = {
+            CGContext(
+                data: nil, width: N, height: N, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            )!
+        }
+        let base = make()
+        let box = CGRect(x: 30, y: 30, width: 300, height: 300)
         base.interpolationQuality = .high
-        if let f = s.imageFile, let n = NSImage(contentsOf: Store.folder.appendingPathComponent(f)), let g = n.cgImage(forProposedRect: nil, context: nil, hints: nil) {
-            let k = min(box.width / CGFloat(g.width), box.height / CGFloat(g.height)), w = CGFloat(g.width) * k, h = CGFloat(g.height) * k
+        if let f = s.imageFile,
+           let n = NSImage(contentsOf: Store.folder.appendingPathComponent(f)),
+           let g = n.cgImage(forProposedRect: nil, context: nil, hints: nil) {
+            let k = min(box.width / CGFloat(g.width), box.height / CGFloat(g.height))
+            let w = CGFloat(g.width) * k, h = CGFloat(g.height) * k
             base.draw(g, in: CGRect(x: 180 - w / 2, y: 30, width: w, height: h))
         } else {
+            let old = NSGraphicsContext.current
             NSGraphicsContext.current = NSGraphicsContext(cgContext: base, flipped: false)
-            let a = NSAttributedString(string: s.emoji.isEmpty ? "🐾" : s.emoji, attributes: [.font: NSFont.systemFont(ofSize: 230)]), z = a.size()
+            let a = NSAttributedString(string: s.emoji.isEmpty ? "🐋" : s.emoji, attributes: [.font: NSFont.systemFont(ofSize: 224)])
+            let z = a.size()
             a.draw(at: CGPoint(x: 180 - z.width / 2, y: 180 - z.height / 2))
-            NSGraphicsContext.current = nil
+            NSGraphicsContext.current = old
         }
         guard let art = base.makeImage() else { return nil }
-        let mask = c(); mask.draw(art, in: CGRect(x: 0, y: 0, width: N, height: N)); mask.setBlendMode(.sourceIn); mask.setFillColor(NSColor(hex: s.outline).cgColor); mask.fill(CGRect(x: 0, y: 0, width: N, height: N))
-        let out = c()
-        if let m = mask.makeImage() { for i in 0..<32 { let g = CGFloat(i) / 32 * 2 * .pi, r = 10 * CGFloat(s.outlineWidth); out.draw(m, in: CGRect(x: cos(g) * r, y: sin(g) * r, width: CGFloat(N), height: CGFloat(N))) } }
-        out.draw(art, in: CGRect(x: 0, y: 0, width: N, height: N))
-        let r = out.makeImage(); if cache.count > 30 { cache.removeAll() }; cache[key] = r; return r
+        let r: CGImage?
+        if s.outlineWidth > 0.04 {
+            r = SpriteAtlas.applyStickerOutline(art, hex: s.outline, radius: 9 * CGFloat(s.outlineWidth)) ?? art
+        } else {
+            r = art
+        }
+        if cache.count > 30 { cache.removeAll() }
+        cache[key] = r
+        return r
     }
 }
 
+/// Isolated Application Support folder (`~/Library/Application Support/Moe AI Cursor`) so it never touches `Cat Cursor`.
 enum Store {
     static let folder: URL = {
-        if let t = ProcessInfo.processInfo.environment["CATCURSOR_DIR"] { return URL(fileURLWithPath: t) }   // tests
-        let u = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Cat Cursor")
-        try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true); return u
+        if let t = ProcessInfo.processInfo.environment["MOEAICURSOR_DIR"] {
+            let u = URL(fileURLWithPath: t)
+            try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
+            return u
+        }
+        let u = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Moe AI Cursor")
+        try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
+        return u
     }()
+
+    static var petsFolder: URL {
+        let u = folder.appendingPathComponent("Pets")
+        try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
+        return u
+    }
 }

@@ -29,7 +29,18 @@ final class Follower {
     func step(_ dt: Double, _ m: MouseSample) {
         clock += dt; cooldown -= dt; cue = nil
         let from = last ?? m.p; last = m.p
-        let dx = m.p.x - from.x, moved = hypot(dx, m.p.y - from.y)
+        let dx = m.p.x - from.x, dy = m.p.y - from.y, moved = hypot(dx, dy)
+        if moved > 0.6 {
+            let nudge = atan2(Float(dy), Float(dx))
+            if let g = anim.gazeHeading {
+                let diff = wrapAngle(nudge - g)
+                anim.gazeHeading = wrapAngle(g + diff * Float(1 - exp(-22 * dt)))
+            } else {
+                anim.gazeHeading = nudge
+            }
+        } else if idle > 1.5 {
+            anim.gazeHeading = nil
+        }
         let wasIdle = idle
         if moved > 0.5 || m.leftClicks + m.rightClicks + m.otherClicks > 0 || m.scroll != 0 { idle = 0 } else { idle += dt }
         if idle < wasIdle { nextStretch = .random(in: 12...17) }
@@ -112,6 +123,7 @@ final class Follower {
 
         anim.gait = anim.act == .run ? Float(min(3.4, max(2, unit / 120))) : Float(min(2.6, max(1.1, unit / 55)))
         if m.scroll != 0 { anim.rollSpeed = max(4, min(16, Float(abs(m.scroll)) * 1.1 + 4)) * (m.scroll > 0 ? -1 : 1) }
+        anim.idleSeconds = idle
         anim.step(Float(dt))
     }
     func jump(to p: CGPoint) { pos = p; last = p }

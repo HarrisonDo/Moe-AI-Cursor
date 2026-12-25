@@ -1,49 +1,71 @@
-# Cat Cursor
+# Moe AI Cursor ✦ 二次元 AI 娘鼠标指针伴侣
 
-Your Mac's pointer, replaced by a little cat that runs after your mouse. Or a fox. Or a bunny.
+把你 Mac 的默认鼠标箭头，换成一只跟着指针小跑、16 个方向实时转头追视、点击绽放星芒、摸头会脸红说中文梗台词的 **Q 版二次元 AI 娘**！
 
-![Characters running and talking](docs/demo.gif)
+> 本项目 Fork 并深度重构自 [brocketdesign/cat-cursor](https://github.com/brocketdesign/cat-cursor)，移除了原版 3D 动物骨骼与 Metal 着色器，专为二次元 Q 版动态精灵图集（兼容 **Codex Pet v2 / v1** 与 **Petdex** 开源角色生态）打造。与原版 `Cat Cursor.app` **完全隔离、互不干扰**。
 
-**[Download for Mac](https://github.com/brocketdesign/cat-cursor/releases/latest/download/Cat-Cursor.zip)** · macOS 14 or later, Apple Silicon and Intel · [Watch the video](https://github.com/brocketdesign/cat-cursor/releases/latest/download/cat-cursor-square.mp4)
+![Moe AI Cursor 角色工坊](docs/studio.png)
 
-## Install
+![9 款内置 Q 版 AI 娘 · 16 方向追视与多动作总览](docs/preview-sheet.png)
 
-1. Download and open the zip, then drag **Cat Cursor** to your Applications folder.
-2. Open it. macOS blocks it the first time, because the app isn't registered with Apple (that needs a paid developer account).
-3. Go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway**. You only do this once.
+---
 
-The app asks for no permissions and never goes online. To turn the cat off, press Control-Option-Command-C or use its menu bar icon. Quitting brings your normal arrow back.
+## ✨ 核心特性
 
-## What it does
+- **内置 9 款统一二头身 Q 版 AI 娘**：
+  1. **DeepSeek · 蓝鲸女仆**（默认主角 · 蓝色大肥鱼，配专属投掷物「🍚 大白米饭碗」）
+  2. **DeepSeek · 举牌娘**（「区 / 凶」经典名场面彩蛋款，配「🪧 区字小木牌」）
+  3. **ChatGPT · 白发龙娘**（配「🔮 星辉龙晶球」）
+  4. **Claude · 橙书娘**（配「📖 橙花工匠书」）
+  5. **Gemini · 星猫娘**（配「🌟 双子四芒星」）
+  6. **Grok · 暗金哥特娘**（配「🪓 暗金小战斧」）
+  7. **Kimi · 月影娘**（配「🌙 月影八音盒」）
+  8. **Qwen · 千问学者娘**（配「📜 青云学士卷」）
+  9. **智谱 · 珊瑚技术娘**（配「🧊 珊瑚算力核」）
+  - 外加 **自定义透明 PNG / WebP / Emoji 贴纸模式**！
+- **16 方向目光实时追视 + 16 种鼠标反应**：
+  - 鼠标微移或停顿时，角色按每 `22.5°` 一格的 **16 方位顺时针追视帧** 实时看向准星；
+  - 左右奔跑、点击挥手绽放星芒、右键 Q 弹跳跃、拖拽努力干活、滚轮节奏跳、轻摇鼠标摸头飘爱心、猛摇鼠标摇晕冒星星、久置打瞌睡吹睡泡、调节音量弹出角色专属中文漫画气泡。
+- **写代码与办公零干扰**：
+  - 仅替换默认箭头；遇到文本输入 `I-Beam`、超链接手型、窗口缩放光标时**自动原样显示系统光标**；
+  - 打字时自动平滑渐隐避让，打开系统菜单时自动缩小，闲置时自动降帧至 `15 FPS` 极低功耗；
+  - **无需任何辅助功能/屏幕录制权限，零联网**。
+- **一键导入 GitHub 400+ 款二次元角色包**：
+  - 在「角色工坊」点击 **导入开源角色包…** 或 **扫描 `~/.codex/pets`**，即可直接加载任何包含 `pet.json` / `spritesheet.webp` 的开源 Codex / Petdex 角色包！
 
-![Every reaction](docs/reactions.png)
+---
 
-Clicks, scrolling, purring and dizzy falls have soft sound effects, and each animal has its own voice. Turn them on or off in the menu bar menu, or set the volume in the **Cursor** tab.
+## 🛡️ 与原版 `Cat Cursor` 完全隔离
 
-It also has a ball of yarn you can throw around the screen (in the menu bar menu).
+| 项目 | 原版 `Cat Cursor` | 本项目 `Moe AI Cursor` |
+| :--- | :--- | :--- |
+| 应用名 | `Cat Cursor.app` | `Moe AI Cursor.app` |
+| Bundle ID | `local.catcursor` | `local.moeaicursor` |
+| 全局开关快捷键 | `⌃⌥⌘C` (`Control+Option+Command+C`) | **`⌃⌥⌘M`** (`Control+Option+Command+M`) |
+| 数据与自定义目录 | `~/Library/Application Support/Cat Cursor` | `~/Library/Application Support/Moe AI Cursor` |
 
-## 12 characters
+---
 
-![The built-in characters](docs/characters.png)
+## 🛠️ 编译与自测
 
-## Make your own
+只需 macOS 14+ 与 Xcode Command Line Tools（零第三方依赖）：
 
-Change the colours, pattern, eyes, ears, tail and accessories, use any emoji or your own picture, or press **Surprise me**. The app's icons change to match.
+```bash
+# 仅编译打包（输出 build/Moe AI Cursor.app 与 build/Moe-AI-Cursor.zip）
+./build.sh --no-install
 
-![The customize window](docs/make-your-own.png)
+# 编译并安装到 ~/Applications/Moe AI Cursor.app
+./build.sh
 
-## Build it yourself
+# 运行无头自动化自测（不移动真实鼠标、不污染真实配置）
+MOEAICURSOR_DIR=$(mktemp -d) "build/Moe AI Cursor.app/Contents/MacOS/MoeAICursor" --logictest
 
-`./build.sh` builds the app, zips it and installs it in `~/Applications`. It needs Xcode's command line tools and nothing else.
+# 导出全部 9 款内置 AI 娘 + 16 向追视 + 动作与图标总览图
+"build/Moe AI Cursor.app/Contents/MacOS/MoeAICursor" --sheet build/preview-sheet.png
+```
 
-| File | What's in it |
-|---|---|
-| `Pose.swift` | The moves |
-| `Rig.swift` | The bones |
-| `Renderer.swift` | The GPU drawing |
-| `Follower.swift` | Reactions to the mouse |
-| `Style.swift` | The built-in characters |
+---
 
-Your own styles are saved in `~/Library/Application Support/Cat Cursor/styles.json`. `CATCURSOR_DIR=$(mktemp -d) "build/Cat Cursor.app/Contents/MacOS/CatCursor" --logictest` runs the checks without moving your pointer. `promo/` draws the video and pictures, and `promo/sound.py` makes every sound and the music.
+## 📜 开源致谢与非官方同人声明
 
-Inspired by a "Cat cursor" concept video shared online. All code and drawings here were made from scratch.
+详见 [CREDITS.md](CREDITS.md)。所有 AI 娘角色形象均为社区非商业同人二创（遵循 `CC BY-NC-SA 4.0` / `CC BY-NC 4.0`），与各 AI 官方品牌无任何关联。
