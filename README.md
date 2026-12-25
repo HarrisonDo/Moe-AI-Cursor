@@ -4,6 +4,8 @@
 
 > 本项目 Fork 并深度重构自 [brocketdesign/cat-cursor](https://github.com/brocketdesign/cat-cursor)，移除了原版 3D 动物骨骼与 Metal 着色器，专为二次元 Q 版动态精灵图集（兼容 **Codex Pet v2 / v1** 与 **Petdex** 开源角色生态）打造。与原版 `Cat Cursor.app` **完全隔离、互不干扰**。
 
+![Moe AI Cursor 二次元桌面剧场动态演示](docs/demo.gif)
+
 ![Moe AI Cursor 角色工坊](docs/studio.png)
 
 ![9 款内置 Q 版 AI 娘 · 16 方向追视与多动作总览](docs/preview-sheet.png)
