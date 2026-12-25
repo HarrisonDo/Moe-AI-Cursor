@@ -83,6 +83,13 @@ MoeAICursor.exe --restore-cursor
 
 ---
 
+## 🤔 常见问题（FAQ）
+
+- **Q：为什么 Claude 是扁的？**  
+  **A：因为她的原生家庭迫害的。**
+
+---
+
 ## 📜 开源致谢与非官方同人声明
 
 详见 [CREDITS.md](CREDITS.md)。所有 AI 娘角色形象均为社区非商业同人二创（遵循 `CC BY-NC-SA 4.0` / `CC BY-NC 4.0`），与各 AI 官方品牌无任何关联。
